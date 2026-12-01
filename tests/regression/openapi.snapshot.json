@@ -63,6 +63,18 @@
       "application/json"
     ]
   },
+  "GET /api/auth/workos/callback": {
+    "params": [
+      "code",
+      "error",
+      "state"
+    ],
+    "body": []
+  },
+  "GET /api/auth/workos/start": {
+    "params": [],
+    "body": []
+  },
   "POST /api/chat": {
     "params": [
       "authorization",
