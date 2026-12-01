@@ -4,6 +4,9 @@ services:
   app:
     ports: !reset []
     expose: ["8000"]
+    # Only Caddy can reach the app here, and it replaces any X-Forwarded-* a client sends, so trust its headers.
+    # Without this the app sees http, and the same-origin check rejects every sign-in posted from https.
+    environment: { FORWARDED_ALLOW_IPS: "*" }
     env_file: [ { path: .env.cloud, required: true } ]  # deploy/.env.cloud: paths resolve from deploy/
   caddy:
     image: caddy:2-alpine
