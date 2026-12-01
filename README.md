@@ -134,7 +134,7 @@ DistriRAG applies the patterns that enterprise platforms depend on to a regulate
 | **Reliable integration between services** | Transactional outbox and consumer groups, the standard answer to the dual-write problem in event-driven microservices |
 | **Governance and compliance (HIPAA-style)** | Role-based access enforced in SQL, separation of duties, PHI redaction or blocking, an append-only audit log, retention windows, and egress control by document classification |
 | **Responsible enterprise AI** | Retrieval grounded only in approved content, rules-first guardrails a compliance officer can read (`assistant/rules.yaml`), citation verification, and a receipt for every answer |
-| **Vendor and model independence** | Pluggable LLM providers (OpenRouter, an OpenAI-compatible proxy, local Ollama, none) and storage (local, S3, Azure Blob), switchable at runtime without a redeploy |
+| **Vendor and model independence** | Pluggable LLM providers (Gemini on Vertex AI, an OpenAI-compatible proxy, local Ollama, none) and storage (local, S3, Azure Blob), switchable at runtime without a redeploy |
 | **Hybrid and sovereign deployment** | One image for laptop, air-gapped, hybrid and cloud profiles; nothing leaves the network in air-gapped mode |
 | **DevSecOps** | CI quality gates, dependency audits, an API contract snapshot, secrets kept in GitHub secrets, Workload Identity Federation (no long-lived cloud keys) and commit-tagged images for rollback |
 | **Observability and operations** | Prometheus metrics, structured JSON logs, readiness checks, dead-letter replay and recovery drills in the UI |
@@ -181,11 +181,12 @@ cp .env.example .env
 generated answers, add an AI provider:
 
 ```bash
-# .env: OpenRouter's free models (create a key at openrouter.ai)
-LLM_PROVIDER=openrouter-free
-OPENROUTER_API_KEY=sk-or-...
-OPENROUTER_MODEL=openrouter/free
-ALLOWED_HOSTS=["postgres","redis","localhost","openrouter.ai"]
+# .env: Gemini on Google Cloud Vertex AI (create an API key in the Vertex AI console)
+LLM_PROVIDER=gemini-vertex
+VERTEX_API_KEY=AQ....
+VERTEX_PROJECT=your-project-id-or-number
+VERTEX_MODEL=gemini-3-flash-preview
+ALLOWED_HOSTS=["postgres","redis","localhost","aiplatform.googleapis.com"]
 ```
 
 Every setting is documented in [.env.example](.env.example). `PHI_MODE=block` (the default) refuses questions that

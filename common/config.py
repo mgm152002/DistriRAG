@@ -21,12 +21,12 @@ PROFILE_DEFAULTS: dict[str, dict[str, Any]] = {
         "egress_enforced": True,
     },
     "hybrid": {
-        "run_mode": "split", "embed_provider": "minilm", "llm_provider": "openrouter-free", "blob_provider": "local",
+        "run_mode": "split", "embed_provider": "minilm", "llm_provider": "gemini-vertex", "blob_provider": "local",
         "external_max_classification": "internal",
-        "allowed_hosts": ["postgres", "redis", "localhost", "openrouter.ai"], "egress_enforced": True,
+        "allowed_hosts": ["postgres", "redis", "localhost", "aiplatform.googleapis.com"], "egress_enforced": True,
     },
     "cloud": {
-        "run_mode": "split", "embed_provider": "minilm", "llm_provider": "openrouter-free", "blob_provider": "s3",
+        "run_mode": "split", "embed_provider": "minilm", "llm_provider": "gemini-vertex", "blob_provider": "s3",
         "external_max_classification": "confidential", "allowed_hosts": [], "egress_enforced": False,
     },
 }
@@ -52,8 +52,10 @@ class Settings(BaseSettings):
 
     llm_provider: str = "none"
     providers_file: str = "config/providers.yaml"
-    openrouter_api_key: SecretStr = SecretStr("")
-    openrouter_model: str = "openrouter/free"
+    vertex_api_key: SecretStr = SecretStr("")  # Vertex AI API key (express mode)
+    vertex_model: str = "gemini-3-flash-preview"
+    vertex_project: str = ""  # project ID or number; empty uses express mode's default routing
+    vertex_location: str = "global"
     local_proxy_base_url: str = "http://host.docker.internal:8317/v1"
     local_proxy_model: str = "gpt-6-luna"
     local_proxy_api_key: SecretStr = SecretStr("")

@@ -9,9 +9,9 @@ const settings = { ...chatSettings, can_edit: true };
 test("settings shows the provider, its models, and keeps the stored key out of the input", async () => {
   server.use(http.get("/api/chat/settings", () => HttpResponse.json(settings)));
   renderApp("/settings", "alex");
-  expect(await screen.findByRole("radio", { name: /OpenRouter/ })).toBeChecked();
-  expect(screen.getByRole("combobox", { name: "Model" })).toHaveValue("openrouter/free");
-  expect(screen.getByText("OpenRouter API key")).toBeInTheDocument();
+  expect(await screen.findByRole("radio", { name: /Gemini/ })).toBeChecked();
+  expect(screen.getByRole("combobox", { name: "Model" })).toHaveValue("gemini-3-flash-preview");
+  expect(screen.getByText("Gemini (Vertex AI) API key")).toBeInTheDocument();
   expect(screen.getByLabelText("Replace API key")).toHaveValue("");
   expect(screen.getByLabelText("Replace API key")).toHaveAttribute("type", "password");
 });
@@ -25,10 +25,10 @@ test("changing the model preserves the key when the replacement is blank", async
     }));
   const user = userEvent.setup();
   renderApp("/settings", "alex");
-  await user.selectOptions(await screen.findByRole("combobox", { name: "Model" }), "vendor/model:free");
+  await user.selectOptions(await screen.findByRole("combobox", { name: "Model" }), "gemini-3.1-pro-preview");
   await user.click(screen.getByRole("button", { name: "Save" }));
   await screen.findByText("Saved.");
-  expect(submitted).toEqual({ provider: "openrouter-free", model: "vendor/model:free", network_access: true });
+  expect(submitted).toEqual({ provider: "gemini-vertex", model: "gemini-3.1-pro-preview", network_access: true });
   await waitFor(() => expect(screen.getByLabelText("Replace API key")).toHaveValue(""));
 });
 
@@ -60,16 +60,16 @@ test("staff can view settings while changes require an administrator", async () 
 
 test("a catalog outage notice is shown", async () => {
   server.use(http.get("/api/chat/settings", () => HttpResponse.json({ ...settings,
-    models: settings.models.slice(0, 1), catalog_notice: "The model list is unavailable. Try the automatic free router." })));
+    models: settings.models.slice(0, 1), catalog_notice: "Network access is off. Local search remains available." })));
   renderApp("/settings", "alex");
-  expect(await screen.findByText(/The model list is unavailable/)).toBeInTheDocument();
-  expect(screen.getByRole("combobox", { name: "Model" })).toHaveValue("openrouter/free");
+  expect(await screen.findByText(/Network access is off/)).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Model" })).toHaveValue("gemini-3-flash-preview");
 });
 
 test("network can be switched off without supplying an API key", async () => {
   let submitted: any;
   const noKey = { ...settings, key_configured: false,
-    providers: settings.providers.map((p) => ({ ...p, configured: p.id !== "openrouter-free" })) };
+    providers: settings.providers.map((p) => ({ ...p, configured: p.id !== "gemini-vertex" })) };
   server.use(http.get("/api/chat/settings", () => HttpResponse.json(noKey)),
     http.put("/api/chat/settings", async ({ request }) => {
       submitted = await request.json();

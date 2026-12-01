@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchModels, modelName, providerLabel, providersOf, useChatSettings, useSaveChatSettings, withCurrent }
   from "../api/chatSettings";
 
-const PROVIDER_ICON: Record<string, typeof Globe> = { "local-proxy": TerminalSquare, "openrouter-free": Globe };
+const PROVIDER_ICON: Record<string, typeof Globe> = { "local-proxy": TerminalSquare, "gemini-vertex": Sparkles };
 
 /** Provider and model choice inside the composer: a popover with provider tabs and a searchable model list. */
 export function ModelPicker() {

@@ -25,7 +25,7 @@ test("administrator can switch external network access off and back on", async (
     await page.getByRole("button", { name: "Save chatbot settings" }).click();
     await expect(page.getByText("Chatbot settings saved. New questions will use this model.")).toBeVisible();
     await expect(network).toBeChecked();
-    await expect(page.getByRole("combobox", { name: "Free model" })).toHaveValue("openrouter/free");
+    await expect(page.getByRole("combobox", { name: "Free model" })).toHaveValue("gemini-3-flash-preview");
     await page.screenshot({ path: "e2e/screenshots/09-settings.png", fullPage: true });
   } finally {
     const restored = await page.request.put("/api/chat/settings", {

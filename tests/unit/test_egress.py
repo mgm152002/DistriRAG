@@ -6,11 +6,11 @@ from common.egress import EgressBlocked, EgressGuard
 
 def test_egress_blocks_unlisted_host():
     with pytest.raises(EgressBlocked):
-        EgressGuard(["postgres", "redis"], enforce=True).check("https://openrouter.ai/api/v1/chat")
+        EgressGuard(["postgres", "redis"], enforce=True).check("https://aiplatform.googleapis.com/api/v1/chat")
 
 
 def test_egress_allows_listed_host():
-    EgressGuard(["openrouter.ai"], enforce=True).check("https://openrouter.ai/api/v1/chat")
+    EgressGuard(["aiplatform.googleapis.com"], enforce=True).check("https://aiplatform.googleapis.com/api/v1/chat")
 
 
 def test_egress_allows_subdomain_of_listed_host():

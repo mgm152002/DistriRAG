@@ -1,17 +1,14 @@
-"""OpenAI-compatible chat streaming: OpenRouter, Azure OpenAI, vLLM."""
+"""OpenAI-compatible chat streaming: CLIProxyAPI, Azure OpenAI, vLLM."""
 import asyncio
 import json
-import logging
 import os
 from collections.abc import AsyncIterator
-from urllib.parse import urlparse
 
 import httpx
 
 from common.llm import ProviderInfo, ProviderUnavailable
 
 RETRYABLE = {429, 500, 502, 503, 504}
-log = logging.getLogger(__name__)
 
 
 class OpenAICompatible:
@@ -27,19 +24,12 @@ class OpenAICompatible:
         self.backoff = backoff
         self._api_key = api_key
 
-    @property
-    def is_openrouter(self) -> bool:
-        return urlparse(self.info.base_url).hostname == "openrouter.ai"
-
     def _headers(self) -> dict[str, str]:
         key = self._api_key if self._api_key is not None else os.environ.get(self.info.api_key_env, "")
         headers = {"Content-Type": "application/json"}
         if key:
             headers["Authorization"] = f"Bearer {key}"
-            if not self.is_openrouter:
-                headers["api-key"] = key
-        if self.is_openrouter:
-            headers["X-Title"] = "DistriRAG"
+            headers["api-key"] = key
         return headers
 
     async def stream(self, messages: list[dict], max_tokens: int = 600) -> AsyncIterator[str]:
@@ -48,16 +38,6 @@ class OpenAICompatible:
             self.guard.check(url)
         body: dict = {"model": self.info.model, "messages": messages, "stream": True,
                       "max_tokens": max_tokens, "temperature": 0.1}
-        if self.is_openrouter:
-            from common.llm.openrouter import free_request
-            try:
-                body = free_request(self.info.model, messages, max_tokens)
-            except ValueError as error:
-                raise ProviderUnavailable("Paid OpenRouter models are disabled.") from error
-            if not self._headers().get("Authorization"):
-                raise ProviderUnavailable("Configure an OpenRouter API key in Settings.")
-            if not self.info.retains_data:
-                body["provider"]["data_collection"] = "deny"
 
         async def check_request(request):
             if self.guard:
@@ -97,11 +77,4 @@ class OpenAICompatible:
                     # Once text has escaped this generator, retrying would splice two different answers together.
                     if answered or attempt == self.retries or (status is not None and status not in RETRYABLE | {404}):
                         raise ProviderUnavailable(str(error), status_code=status) from error
-                    if self.is_openrouter and status in RETRYABLE | {404} and body["model"] != "openrouter/free":
-                        # A free model's shared upstream quota can be exhausted even with a valid OpenRouter key.
-                        # Keep zero-price and data-retention constraints while the free router tries elsewhere.
-                        log.warning("Free model unavailable; retrying with automatic free routing",
-                                    extra={"model": body["model"], "status_code": status})
-                        body["model"] = "openrouter/free"
-                        continue
                     await asyncio.sleep(self.backoff * 2**attempt)

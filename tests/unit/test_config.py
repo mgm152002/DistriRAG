@@ -31,16 +31,16 @@ def test_env_overrides_profile(monkeypatch):
 
 
 def test_airgapped_refuses_external_provider():
-    s = Settings(_env_file=None, deployment_profile="airgapped", llm_provider="openrouter-free")
+    s = Settings(_env_file=None, deployment_profile="airgapped", llm_provider="gemini-vertex")
     with pytest.raises(ComplianceConfigError, match="air-gapped"):
-        validate_compliance(s, {"openrouter-free": info("openrouter-free", external=True, retains=True)})
+        validate_compliance(s, {"gemini-vertex": info("gemini-vertex", external=True, retains=True)})
 
 
 def test_retaining_provider_requires_synthetic():
-    s = Settings(_env_file=None, deployment_profile="hybrid", llm_provider="openrouter-free",
+    s = Settings(_env_file=None, deployment_profile="hybrid", llm_provider="gemini-vertex",
                  synthetic_data_only=False, database_url="postgresql://x/y?sslmode=require")
     with pytest.raises(ComplianceConfigError, match="synthetic"):
-        validate_compliance(s, {"openrouter-free": info("openrouter-free", external=True, retains=True)})
+        validate_compliance(s, {"gemini-vertex": info("gemini-vertex", external=True, retains=True)})
 
 
 def test_non_baa_provider_requires_synthetic():

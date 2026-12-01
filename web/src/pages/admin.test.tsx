@@ -141,8 +141,8 @@ test("data and egress page shows the profile and providers", async () => {
   server.use(
     http.get("/api/system/config", () => HttpResponse.json({ settings: { deployment_profile: "hybrid",
       external_max_classification: "internal", chat_retention_days: 30, audit_retention_days: 365,
-      synthetic_data_only: true, phi_mode: "redact", llm_provider: "openrouter-free" },
-      providers: { "openrouter-free": { name: "openrouter-free", external: true, baa_signed: false, retains_data: true,
+      synthetic_data_only: true, phi_mode: "redact", llm_provider: "gemini-vertex" },
+      providers: { "gemini-vertex": { name: "gemini-vertex", external: true, baa_signed: false, retains_data: true,
                                         region: "us" } }, egress_blocked: [] })),
     http.get("/api/egress", () => HttpResponse.json([])),
   );

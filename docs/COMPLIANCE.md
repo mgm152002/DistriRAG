@@ -35,7 +35,7 @@ See [VERIFICATION.md](VERIFICATION.md) for the current verification limits and o
 | Idempotency keys | Postgres | 24 hours | daily retention job |
 | Audit log | Postgres (append-only trigger) | `AUDIT_RETENTION_DAYS` (365) | daily retention job only |
 | Logs | container stdout | per host policy | host |
-| OpenRouter credential and chat preferences | ignored server `.env`; replacements in a mode-600 private settings file/volume | until replaced by an administrator | credential rotation / deployment administrator |
+| Vertex AI credential and chat preferences | ignored server `.env`; replacements in a mode-600 private settings file/volume | until replaced by an administrator | credential rotation / deployment administrator |
 | Local accounts (email, display name, groups, salted scrypt hash) | Postgres `user_accounts` | until account administration removes them | deployment administrator |
 | Hashed session tokens | Postgres `auth_sessions`; opaque token in HttpOnly, SameSite=Lax cookie | 12 hours by default | sign-out revocation or daily expired-session purge |
 | Hashed login-throttle identifiers | Postgres `auth_attempts` | 1 day (15-minute throttle window) | daily retention job |
@@ -54,7 +54,7 @@ See [VERIFICATION.md](VERIFICATION.md) for the current verification limits and o
 ## Before any real PHI
 
 1. Sign a Business Associate Agreement with every external provider and set `baa_signed: true` only then; providers
-   that keep prompts (free OpenRouter models) are refused when `SYNTHETIC_DATA_ONLY=false`.
+   that keep prompts (Gemini on Vertex AI without a signed BAA) are refused when `SYNTHETIC_DATA_ONLY=false`.
 2. Complete a risk assessment and penetration test.
 3. Complete browser OIDC sign-in with your identity provider; disable header mode, demo accounts and public registration.
 4. Encrypt backups; define backup retention and restore tests.

@@ -3,12 +3,12 @@ import { setupServer } from "msw/node";
 import { docDetail, hits, hospital, me, personas, versionText } from "./fixtures";
 
 export const chatSettings = {
-  provider: "openrouter-free", model: "openrouter/free", enabled: true, key_configured: true, can_edit: false,
-  network_access: true, catalog_notice: null, free_only: true, airgapped: false, external_max_classification: "internal",
-  allowed_hosts: ["openrouter.ai"],
+  provider: "gemini-vertex", model: "gemini-3-flash-preview", enabled: true, key_configured: true, can_edit: false,
+  network_access: true, catalog_notice: null, airgapped: false, external_max_classification: "internal",
+  allowed_hosts: ["aiplatform.googleapis.com"],
   providers: [{ id: "local-proxy", label: "CLI Proxy", configured: true },
-              { id: "openrouter-free", label: "OpenRouter", configured: true }],
-  models: [{ id: "openrouter/free", name: "Automatic" }, { id: "vendor/model:free", name: "Example free model" }],
+              { id: "gemini-vertex", label: "Gemini (Vertex AI)", configured: true }],
+  models: [{ id: "gemini-3-flash-preview", name: "Gemini 3 Flash (preview)" }, { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro (preview)" }],
 };
 
 export const handlers = [

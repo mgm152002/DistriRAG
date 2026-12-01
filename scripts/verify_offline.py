@@ -14,7 +14,7 @@ MODULES = ("test_ids", "test_snippet", "test_abbreviations", "test_architecture"
 def main() -> int:
     sys.path.insert(0, str(ROOT))
     suite = unittest.defaultTestLoader.loadTestsFromName("tests.unit.test_safety_regressions")
-    suite.addTests(unittest.defaultTestLoader.loadTestsFromName("tests.unit.test_openrouter_settings"))
+    suite.addTests(unittest.defaultTestLoader.loadTestsFromName("tests.unit.test_gemini_settings"))
     suite.addTests(unittest.defaultTestLoader.loadTestsFromName("tests.unit.test_static_files"))
     for name in MODULES:
         module = importlib.import_module(f"tests.unit.{name}")

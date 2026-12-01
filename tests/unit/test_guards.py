@@ -77,7 +77,7 @@ def test_confidence_clamps():
 
 
 LOCAL = ProviderInfo("local-ollama", "ollama", "", "m", "", False, False, False, "local")
-EXTERNAL = ProviderInfo("openrouter-free", "openai_compatible", "", "m", "", True, False, True, "us")
+EXTERNAL = ProviderInfo("gemini-vertex", "gemini_vertex", "", "m", "", True, False, True, "us")
 
 
 @pytest.mark.parametrize(("cls", "external_allowed"), [("public", True), ("internal", True),

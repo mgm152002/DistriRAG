@@ -4,7 +4,7 @@ import type { ChatModel, ChatModels, ChatProvider, ChatProviderId, ChatSettings 
 
 export const CHAT_SETTINGS = ["chat-settings"] as const;
 
-const LABELS: Record<ChatProviderId, string> = { "local-proxy": "CLI Proxy", "openrouter-free": "OpenRouter" };
+const LABELS: Record<ChatProviderId, string> = { "local-proxy": "CLI Proxy", "gemini-vertex": "Gemini (Vertex AI)" };
 export const providerLabel = (id: string) => LABELS[id as ChatProviderId] ?? id;
 
 /** Older servers send no provider list; fall back to the active provider and the known pair. */

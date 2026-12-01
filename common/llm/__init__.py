@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
@@ -54,5 +55,10 @@ def make_llm(name: str, providers: dict[str, ProviderInfo], guard=None, limit: i
     if info.kind == "ollama":
         from common.llm.ollama import Ollama
         return Ollama(info, guard=guard)
+    if info.kind == "gemini_vertex":
+        from common.llm.gemini import GeminiVertex
+        return GeminiVertex(info, guard=guard, limit=min(limit, info.max_concurrency), api_key=api_key,
+                            project=os.environ.get("VERTEX_PROJECT", ""),
+                            location=os.environ.get("VERTEX_LOCATION", "global"))
     from common.llm.openai_compat import OpenAICompatible
     return OpenAICompatible(info, guard=guard, limit=min(limit, info.max_concurrency), api_key=api_key)

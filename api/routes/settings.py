@@ -12,16 +12,24 @@ from api.errors import ApiError
 from common import audit
 from common.config import ComplianceConfigError, validate_compliance
 from common.egress import EgressBlocked
-from common.llm.openrouter import require_free_model
+from common.llm.gemini import PROVIDER, require_model
 from common.llm.preferences import ChatPreferences
 from common.llm.proxy import ProxyNetworkGuard, proxy_catalog, proxy_info, proxy_key
-from common.llm.runtime import active_model, check_configuration, effective_provider, model_catalog, preferences
+from common.llm.runtime import (
+    active_model,
+    check_configuration,
+    effective_provider,
+    gemini_models,
+    model_catalog,
+    preferences,
+    vertex_key,
+)
 from common.models import User
 
 router = APIRouter(prefix="/api/chat/settings")
 
 
-ProviderId = Literal["local-proxy", "openrouter-free"]
+ProviderId = Literal["local-proxy", "gemini-vertex"]
 
 
 class ChatSettingsBody(BaseModel):
@@ -31,11 +39,7 @@ class ChatSettingsBody(BaseModel):
     provider: ProviderId | None = None
 
 
-PROVIDER_LABELS = {"local-proxy": "CLI Proxy", "openrouter-free": "OpenRouter"}
-
-
-def openrouter_key(state: AppState, saved: dict) -> str:
-    return saved.get("api_key") or state.settings.openrouter_api_key.get_secret_value()
+PROVIDER_LABELS = {"local-proxy": "CLI Proxy", PROVIDER: "Gemini (Vertex AI)"}
 
 
 async def public_settings(state: AppState, user: User) -> dict:
@@ -43,17 +47,18 @@ async def public_settings(state: AppState, user: User) -> dict:
     provider = effective_provider(state, saved)
     models, note = await model_catalog(state, provider)
     proxy = provider == "local-proxy"
-    keys = {"local-proxy": bool(proxy_key(state, saved)), "openrouter-free": bool(openrouter_key(state, saved))}
+    keys = {"local-proxy": bool(proxy_key(state, saved)), PROVIDER: bool(vertex_key(state, saved))}
     return {"provider": provider,
             "providers": [{"id": pid, "label": label, "configured": keys[pid]}
                           for pid, label in PROVIDER_LABELS.items()],
-            "model": active_model(state, saved), "free_only": not proxy,
+            "model": active_model(state, saved),
             "enabled": bool(proxy or saved.get("enabled") or saved.get("provider")
-                            or state.settings.llm_provider == "openrouter-free"),
+                            or state.settings.llm_provider == PROVIDER),
             "key_configured": keys[provider],
             "can_edit": bool(user.groups & {"doc-admins", "compliance"}),
             "network_access": saved.get("network_access", True) and state.settings.deployment_profile != "airgapped",
-            "allowed_hosts": [urlparse(proxy_info(state, saved).base_url).hostname] if proxy else ["openrouter.ai"],
+            "allowed_hosts": [urlparse((proxy_info(state, saved) if proxy else state.providers[PROVIDER]).base_url)
+                              .hostname],
             "external_max_classification": state.settings.external_max_classification,
             "models": models, "catalog_notice": note,
             "airgapped": state.settings.deployment_profile == "airgapped"}
@@ -85,20 +90,17 @@ async def update_chat_settings(body: ChatSettingsBody,
         return await update_proxy_settings(body, user, state, saved, select=select)
     network_access = body.network_access if body.network_access is not None else saved.get("network_access", True)
     try:
-        require_free_model(body.model)
+        require_model(body.model)
         if network_access:
             check_configuration(state, body.model, allow_network_override=True)
     except (ValueError, ComplianceConfigError, EgressBlocked) as error:
         raise ApiError(400, "chat_settings_blocked", str(error)) from error
-    if network_access and body.model != "openrouter/free":
-        models, _ = await model_catalog(state, "openrouter-free")
-        if body.model not in {model["id"] for model in models}:
-            raise ApiError(400, "free_model_unavailable",
-                           "Choose a currently available free model, or the automatic router.")
+    if body.model not in {model["id"] for model in gemini_models(state)}:
+        raise ApiError(400, "model_unavailable", "Choose one of the listed Gemini models.")
     key = body.api_key.get_secret_value().strip() if body.api_key else None
     key = key or None
-    if network_access and not (key or openrouter_key(state, saved)):
-        raise ApiError(400, "api_key_required", "Add your OpenRouter API key to enable the chatbot.")
+    if network_access and not (key or vertex_key(state, saved)):
+        raise ApiError(400, "api_key_required", "Add your Vertex AI API key to enable the chatbot.")
     try:
         await asyncio.to_thread(ChatPreferences(state.settings.chat_settings_path).save,
                                 body.model, key, network_access, select)
@@ -106,9 +108,9 @@ async def update_chat_settings(body: ChatSettingsBody,
         raise ApiError(400, "invalid_api_key", str(error)) from error
     async with state.pool.connection() as conn:
         await audit.record(conn, user.user_id, "config.changed", "chat", {
-            "provider": "openrouter-free", "model": body.model, "free_only": True,
+            "provider": PROVIDER, "model": body.model,
             "key_replaced": key is not None, "network_access": network_access,
-            "switched_from": current if current != "openrouter-free" else None})
+            "switched_from": current if current != PROVIDER else None})
     return await public_settings(state, user)
 
 
@@ -149,7 +151,7 @@ async def update_proxy_settings(body: ChatSettingsBody, user: User, state: AppSt
         raise ApiError(400, "invalid_chat_settings", str(error)) from error
     async with state.pool.connection() as conn:
         await audit.record(conn, user.user_id, "config.changed", "chat", {
-            "provider": "local-proxy", "model": body.model, "free_only": False,
+            "provider": "local-proxy", "model": body.model,
             "key_replaced": key is not None, "network_access": network,
             "switched_from": current if current != "local-proxy" else None})
     return await public_settings(state, user)

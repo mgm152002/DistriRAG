@@ -137,7 +137,7 @@ async def test_provider_outage_passages_only():
 
 
 async def test_restricted_passages_withheld_from_external():
-    ext = ProviderInfo("openrouter-free", "openai_compatible", "", "m", "", True, False, True, "us")
+    ext = ProviderInfo("gemini-vertex", "gemini_vertex", "", "m", "", True, False, True, "us")
     llm = FakeLLM()
     llm.info = ext
     d, rec = deps([passage(1, "Controlled substance waste needs two witnesses.", cls="restricted")], llm=llm,

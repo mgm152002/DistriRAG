@@ -9,7 +9,7 @@ import { ErrorState, Skeleton } from "../components/States";
 export default function SettingsPage() {
   const query = useChatSettings();
   const mutation = useSaveChatSettings();
-  const [provider, setProvider] = useState<ChatProviderId>("openrouter-free");
+  const [provider, setProvider] = useState<ChatProviderId>("gemini-vertex");
   const [model, setModel] = useState("");
   const [key, setKey] = useState("");
   const [saved, setSaved] = useState(false);

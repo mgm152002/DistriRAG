@@ -438,11 +438,11 @@ test("an older saved reply without citation flags is read from its receipt", asy
 test("the composer shows the model, read-only without edit rights", async () => {
   const user = userEvent.setup();
   renderApp("/assistant", "priya");
-  await user.click(await screen.findByRole("button", { name: "Model: Automatic" }));
+  await user.click(await screen.findByRole("button", { name: "Model: Gemini 3 Flash (preview)" }));
   const dialog = await screen.findByRole("dialog", { name: "Choose a model" });
-  expect(within(dialog).getByRole("tab", { name: /OpenRouter/ })).toHaveAttribute("aria-selected", "true");
-  expect(within(dialog).getByRole("option", { name: /Automatic/ })).toHaveAttribute("aria-selected", "true");
-  expect(within(dialog).getByRole("button", { name: /Example free model/ })).toBeDisabled();
+  expect(within(dialog).getByRole("tab", { name: /Gemini/ })).toHaveAttribute("aria-selected", "true");
+  expect(within(dialog).getByRole("option", { name: /Gemini 3 Flash/ })).toHaveAttribute("aria-selected", "true");
+  expect(within(dialog).getByRole("button", { name: /Gemini 3.1 Pro/ })).toBeDisabled();
   expect(within(dialog).getByText("Only an administrator can change the model.")).toBeInTheDocument();
 });
 
@@ -458,7 +458,7 @@ test("switching provider loads its models and saves the choice", async () => {
     }));
   const user = userEvent.setup();
   renderApp("/assistant", "alex");
-  await user.click(await screen.findByRole("button", { name: "Model: Automatic" }));
+  await user.click(await screen.findByRole("button", { name: "Model: Gemini 3 Flash (preview)" }));
   await user.click(await screen.findByRole("tab", { name: /CLI Proxy/ }));
   await user.click(await screen.findByRole("button", { name: /gpt-6-luna/ }));
   await waitFor(() => expect(saved).toEqual({ provider: "local-proxy", model: "gpt-6-luna" }));
@@ -468,10 +468,10 @@ test("switching provider loads its models and saves the choice", async () => {
 test("a provider without a key is offered disabled with a hint", async () => {
   server.use(http.get("/api/chat/settings", () => HttpResponse.json({ ...chatSettings, can_edit: true,
     providers: [{ id: "local-proxy", label: "CLI Proxy", configured: false },
-                { id: "openrouter-free", label: "OpenRouter", configured: true }] })));
+                { id: "gemini-vertex", label: "Gemini (Vertex AI)", configured: true }] })));
   const user = userEvent.setup();
   renderApp("/assistant", "alex");
-  await user.click(await screen.findByRole("button", { name: "Model: Automatic" }));
+  await user.click(await screen.findByRole("button", { name: "Model: Gemini 3 Flash (preview)" }));
   const tab = await screen.findByRole("tab", { name: /CLI Proxy/ });
   expect(tab).toBeDisabled();
   expect(tab).toHaveAttribute("title", "Add an API key in Settings");

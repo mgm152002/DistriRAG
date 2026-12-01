@@ -15,7 +15,7 @@ export interface Me {
   department?: string | null; hospital?: Hospital; member_since?: string;
 }
 
-export type ChatProviderId = "local-proxy" | "openrouter-free";
+export type ChatProviderId = "local-proxy" | "gemini-vertex";
 export interface ChatProvider { id: ChatProviderId; label: string; configured: boolean }
 export interface ChatModel { id: string; name?: string; context_length?: number }
 
@@ -23,7 +23,7 @@ export interface ChatModel { id: string; name?: string; context_length?: number 
 export interface ChatSettings {
   provider: ChatProviderId; providers: ChatProvider[]; model: string; models: ChatModel[];
   can_edit: boolean; enabled: boolean; key_configured: boolean; network_access: boolean;
-  catalog_notice: string | null; free_only?: boolean; airgapped?: boolean;
+  catalog_notice: string | null; airgapped?: boolean;
   external_max_classification?: Classification; allowed_hosts?: string[];
 }
 

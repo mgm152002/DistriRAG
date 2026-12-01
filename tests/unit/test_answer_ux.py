@@ -40,7 +40,7 @@ async def test_failed_citation_check_shows_the_closest_source_sentence():
 
 
 async def test_egress_policy_still_answers_from_the_withheld_policy_text():
-    ext = ProviderInfo("openrouter-free", "openai_compatible", "", "m", "", True, False, True, "us")
+    ext = ProviderInfo("gemini-vertex", "gemini_vertex", "", "m", "", True, False, True, "us")
     llm = FakeLLM()
     llm.info = ext
     d, _ = deps([RESTRICTED], llm=llm, settings=Settings(_env_file=None, deployment_profile="hybrid"))
@@ -269,7 +269,7 @@ DIET = passage(2, "Weigh yourself every morning after using the toilet and befor
 
 
 def external(llm):
-    llm.info = ProviderInfo("openrouter-free", "openai_compatible", "", "m", "", True, False, True, "us")
+    llm.info = ProviderInfo("gemini-vertex", "gemini_vertex", "", "m", "", True, False, True, "us")
     return llm
 
 

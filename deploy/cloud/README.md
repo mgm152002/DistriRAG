@@ -10,10 +10,10 @@ Azure Blob. Measured memory use is far below 4 GB; the headroom is for MiniLM (a
 | Azure B2s | 2 vCPU / 4 GB | about $30 (often covered by student credit) |
 | Hetzner CX22 | 2 vCPU / 4 GB | about €5 |
 | Object storage (S3 or Azure Blob) | a few hundred MB | under $1 |
-| OpenRouter free model | rate-limited | $0 (add $10 credit for higher limits on demo day) |
+| Gemini on Vertex AI | pay per token | a few dollars for a demo (Gemini 3 Flash) |
 
-Prices change; check the provider before buying. Free OpenRouter models may keep prompts, so the app allows them only
-while `SYNTHETIC_DATA_ONLY=true`.
+Prices change; check the provider before buying. Vertex AI needs a billing-enabled Google Cloud project. Without a
+signed BAA the app treats Gemini as retaining prompts, so it is allowed only while `SYNTHETIC_DATA_ONLY=true`.
 
 ## Steps
 

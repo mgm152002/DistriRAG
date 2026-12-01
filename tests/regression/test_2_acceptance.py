@@ -263,7 +263,7 @@ async def test_AT19_phi_redacted_everywhere(seeded):
 
 async def test_AT20_egress_policy_withholds_restricted(seeded):
     external = FakeLLM()
-    external.info = ProviderInfo("openrouter-free", "openai_compatible", "", "m", "", True, False, True, "us")
+    external.info = ProviderInfo("gemini-vertex", "gemini_vertex", "", "m", "", True, False, True, "us")
     hybrid = dataclasses.replace(
         seeded.state,
         llm=external,
@@ -279,11 +279,11 @@ async def test_AT21_airgapped_blocks_egress(seeded):
     providers = load_providers()
     with pytest.raises(ComplianceConfigError):
         validate_compliance(
-            Settings(_env_file=None, deployment_profile="airgapped", llm_provider="openrouter-free"), providers
+            Settings(_env_file=None, deployment_profile="airgapped", llm_provider="gemini-vertex"), providers
         )
     guard = EgressGuard(Settings(_env_file=None, deployment_profile="airgapped").allowed_hosts, True)
     with pytest.raises(EgressBlocked):
-        guard.check("https://openrouter.ai/api/v1/chat/completions")
+        guard.check("https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3-flash-preview:streamGenerateContent")
     config = (await seeded.api.get("/api/system/config", headers=H("taylor"))).json()
     assert config["settings"]["deployment_profile"] == "lite"
 

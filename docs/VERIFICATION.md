@@ -52,21 +52,20 @@ The local app ran in Docker at **http://localhost:8080**. These results describe
 | Live readiness and auth | `/readyz` 200; local mode; seven demo cards; header impersonation 401 |
 | Live permissions and revocation | Alex analytics 200; Sam analytics 403; logged-out session 401 |
 | Seed script with local cookie authentication | Passed using public API |
-| OpenRouter credential/source scan | Secret absent from source; `.env` ignored and mode 0600 |
+| Vertex AI credential/source scan | Secret absent from source; `.env` ignored and mode 0600 |
 
 The intentional API additions are recorded in the OpenAPI snapshot. Requirement-ID references alone do not establish
 full behavioral coverage, deployment compliance or real-provider acceptance.
 
-## OpenRouter and network settings
+## Gemini (Vertex AI) and network settings
 
-The supplied key remains in ignored `.env`. The Settings page supports catalog-verified free models, write-only key
-replacement and a persisted external AI network switch. The default is `openrouter/free`; every request has zero
-price caps and no paid-model fallback. The dynamic guard checks at HTTP dispatch, including retries and queued
-requests. Catalog downloads are also blocked when off; local providers remain usable. Air-gapped mode cannot enable it.
-
-The actual key was validated successfully, and a live answer returned citations, passed output guards and scored
-77 confidence. Network switching was checked through API and browser. After the auth rebuild, the live Settings API
-still reports a configured key, `openrouter/free`, and enabled network access without returning the credential.
+OpenRouter was replaced by Gemini on Google Cloud Vertex AI. The supplied Vertex AI API key remains in ignored `.env`
+(`VERTEX_API_KEY`). The Settings page offers the supported Gemini models (`gemini-3-flash-preview` by default,
+`gemini-3.1-pro-preview`), write-only key replacement and a persisted external AI network switch. The key travels in
+the `x-goog-api-key` header, never in the URL, and only to `aiplatform.googleapis.com` over HTTPS. The dynamic guard
+checks at HTTP dispatch, including retries and queued requests; local providers remain usable when the network is off.
+Air-gapped mode cannot enable it. Settings saved for the retired OpenRouter provider are migrated on read and the old
+key is dropped.
 
 ## Reliability and safety follow-up retained
 
