@@ -91,6 +91,16 @@ class Settings(BaseSettings):
     oidc_issuer: str = ""
     oidc_client_id: str = ""
     oidc_client_secret: str = ""
+    # WorkOS AuthKit as the OIDC identity provider. Set the client ID to verify AuthKit access tokens.
+    workos_client_id: str = ""
+    workos_api_key: SecretStr = SecretStr("")  # optional: looks up display names
+    workos_api_url: str = "https://api.workos.com"
+    workos_redirect_uri: str = ""  # empty: the redirect URI set as default in the WorkOS dashboard
+    # AuthKit dev mode keeps the refresh token in the browser instead of a third-party cookie on api.workos.com.
+    # Needed for a staging environment without a custom WorkOS auth domain; turn off once one is configured.
+    workos_dev_mode: bool = True
+    # WorkOS role slug -> DistriRAG groups. A slug that names a known group also grants that group.
+    workos_role_groups: dict[str, list[str]] = {"admin": ["doc-admins", "compliance", "operators"]}
 
     max_upload_bytes: int = 10 * 1024 * 1024
     chunk_size: int = 800

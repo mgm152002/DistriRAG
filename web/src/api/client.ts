@@ -13,10 +13,17 @@ export const session = {
   clear: () => localStorage.removeItem(USER_KEY),
 };
 
-function headers(extra?: HeadersInit): Headers {
+/** In OIDC mode the session supplies AuthKit's getAccessToken, which refreshes the token when needed. */
+let accessToken: (() => Promise<string>) | null = null;
+export const setAccessTokenSource = (source: (() => Promise<string>) | null) => { accessToken = source; };
+
+async function headers(extra?: HeadersInit): Promise<Headers> {
   const h = new Headers(extra);
   const user = session.get();
   if (user) h.set("X-User-Id", user);
+  if (accessToken) {
+    try { h.set("Authorization", `Bearer ${await accessToken()}`); } catch { /* signed out: the API answers 401 */ }
+  }
   return h;
 }
 
@@ -33,7 +40,7 @@ async function fail(response: Response): Promise<never> {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, { ...init, headers: headers(init.headers) });
+  const response = await fetch(path, { ...init, headers: await headers(init.headers) });
   if (!response.ok) await fail(response);
   if (response.status === 204) return undefined as T;
   const type = response.headers.get("content-type") ?? "";
@@ -73,12 +80,12 @@ export async function* readSse(response: Response): AsyncGenerator<SseEvent> {
 export async function* streamChat(message: string, conversationId?: string | null, signal?: AbortSignal) {
   const response = await fetch("/api/chat", {
     method: "POST", signal,
-    headers: headers({ "Content-Type": "application/json" }),
+    headers: await headers({ "Content-Type": "application/json" }),
     body: JSON.stringify({ message, conversation_id: conversationId ?? null }),
   });
   yield* readSse(response);
 }
 
 export async function* streamPipeline(signal?: AbortSignal) {
-  yield* readSse(await fetch("/api/pipeline/events", { headers: headers(), signal }));
+  yield* readSse(await fetch("/api/pipeline/events", { headers: await headers(), signal }));
 }

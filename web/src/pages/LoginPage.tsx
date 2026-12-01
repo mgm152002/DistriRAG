@@ -1,11 +1,12 @@
+import { useWorkos } from "../app/authkit";
 import { ArrowRight, Waypoints } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useHospital, useSession } from "../app/session";
 import { ErrorState } from "../components/States";
 
 export default function LoginPage() {
-  const { config, login, register, signIn } = useSession();
+  const { config, error: sessionError, login, register, signIn, signOut } = useSession();
   const hospital = useHospital();
   const location = useLocation();
   const registering = location.pathname === "/register";
@@ -15,9 +16,27 @@ export default function LoginPage() {
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  if (config?.mode === "oidc") return <main className="mx-auto max-w-xl px-6 py-20">
+  const workos = useWorkos();
+  const oidc = config?.mode === "oidc";
+  // /login is the WorkOS Initiate login URI (invitations, password resets): start AuthKit sign-in without a click.
+  const started = useRef(false);
+  const autoStart = oidc && workos.enabled && location.pathname === "/login" && !workos.isLoading && !workos.user;
+  useEffect(() => {
+    if (!autoStart || started.current) return;
+    started.current = true;
+    void workos.signIn();
+  }, [autoStart, workos]);
+  if (oidc) return <main className="mx-auto max-w-xl px-6 py-20">
     <h1 className="text-[1.6rem] font-semibold tracking-tight">Organization sign-in</h1>
     <p className="mt-4 text-ink-soft">Sign in through {hospital ? `${hospital.name}'s` : "your organization's"} identity provider to access this workspace.</p>
+    {!workos.enabled ? null : workos.user && sessionError != null ? <div className="mt-6 space-y-3">
+      <ErrorState error={sessionError} />
+      <button type="button" onClick={() => void signOut()} className="text-sm font-semibold text-scrub hover:underline">
+        Sign out of {workos.user.email}</button>
+    </div> : <button type="button" disabled={workos.isLoading || autoStart} onClick={() => void workos.signIn()}
+      className="btn-primary mt-6 flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold">
+      {autoStart ? "Redirecting…" : "Sign in"}<ArrowRight aria-hidden size={15} />
+    </button>}
   </main>;
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError(null);

@@ -1,5 +1,5 @@
 """Sign-in. Header mode (demo) maps X-User-Id to a persona from config/personas.yaml; OIDC mode reads a signed
-token's groups. The rest of the code only sees common.models.User."""
+token's groups (WorkOS AuthKit when WORKOS_CLIENT_ID is set). The rest of the code only sees common.models.User."""
 import asyncio
 from functools import lru_cache
 from typing import Any
@@ -38,6 +38,9 @@ def _oidc_user(token: str, state: AppState) -> User:
     import jwt
     from jwt import PyJWKClient
     s = state.settings
+    if s.workos_client_id:
+        from api.workos_auth import workos_user
+        return workos_user(token, s, known_groups(), state.guard)
     try:
         key = PyJWKClient(f"{s.oidc_issuer}/protocol/openid-connect/certs").get_signing_key_from_jwt(token).key
         claims = jwt.decode(token, key, algorithms=["RS256"], issuer=s.oidc_issuer, options={"verify_aud": False})

@@ -52,8 +52,13 @@ def signed_in(state, token: str, uid: str, status: int = 200):
 @router.get("/config")
 async def config(state: AppState = Depends(get_state)):
     demo = state.settings.auth_mode == "local" and state.settings.demo_accounts_enabled
+    s = state.settings
+    workos = ({"client_id": s.workos_client_id, "redirect_uri": s.workos_redirect_uri or None,
+               "dev_mode": s.workos_dev_mode}
+              if s.auth_mode == "oidc" and s.workos_client_id else None)
     return {
         "mode": state.settings.auth_mode,
+        "workos": workos,
         "registration_enabled": state.settings.registration_enabled,
         "hospital": state.settings.hospital(),
         "demo_accounts": [

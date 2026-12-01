@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Skeleton } from "../components/States";
 import ReaderPage from "../pages/ReaderPage";
 import SearchPage from "../pages/SearchPage";
+import { CALLBACK_PATH } from "./authkit";
 import { PersonaPicker } from "./PersonaPicker";
 import { canUse, homeFor, SessionProvider, useSession, type Area } from "./session";
 import { Forbidden, Shell } from "./Shell";
@@ -47,6 +48,7 @@ function Routed() {
           <Route path="/admin/*" element={<Guard area="admin"><Admin /></Guard>} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Navigate to={homeFor(me)} replace />} />
+          <Route path={CALLBACK_PATH} element={<Navigate to={homeFor(me)} replace />} />
           <Route path="/register" element={<Navigate to={homeFor(me)} replace />} />
           <Route path="/design" element={<DesignPage />} />
           <Route path="*" element={<p>Page not found.</p>} />

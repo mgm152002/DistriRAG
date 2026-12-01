@@ -7,3 +7,10 @@ web/dist
 .pytest_cache
 .mypy_cache
 .ruff_cache
+# Secrets never enter the build context.
+.env
+.env.*
+**/.env
+**/.env.*
+deploy/.env.cloud
+!.env.example

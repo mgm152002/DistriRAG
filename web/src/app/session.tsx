@@ -1,14 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useWorkos } from "./authkit";
 import { createContext, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, postJson, session } from "../api/client";
+import { api, postJson, session, setAccessTokenSource } from "../api/client";
 import type { Hospital, Me, Persona } from "../api/types";
 
 interface AuthConfig {
   mode: "local" | "header" | "oidc"; registration_enabled: boolean; demo_accounts: Persona[]; hospital?: Hospital;
+  workos?: { client_id: string; redirect_uri: string | null; dev_mode?: boolean } | null;
 }
 interface SessionValue {
   me: Me | null; loading: boolean; config?: AuthConfig;
+  /** Why the API refused the signed-in identity, e.g. an AuthKit user the server doesn't accept. */
+  error?: unknown;
   signIn: (userId: string) => Promise<void>; signOut: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
@@ -25,20 +29,32 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   // A new identity starts at its own home page: the previous person's URL (a private conversation, an admin page)
   // must not be reopened under the next account.
   const home = () => navigate("/", { replace: true });
+  const workos = useWorkos();
   const config = useQuery({ queryKey: ["auth-config"], queryFn: () => api<AuthConfig>("/api/auth/config"), staleTime: Infinity });
   const mode = config.data?.mode;
-  const query = useQuery({ queryKey: ["me", userId, authGeneration], queryFn: () => api<Me>("/api/me"),
-                           enabled: mode === "local" || mode === "oidc" || (mode === "header" && !!userId), retry: false });
+  const oidcUser = mode === "oidc" && workos.enabled ? workos.user : null;
+  // Set during render, not in an effect, so the first /api/me request already carries the AuthKit token.
+  setAccessTokenSource(oidcUser ? workos.getAccessToken : null);
+  // With WorkOS, ask only once AuthKit has a user; other OIDC set-ups send their token without the browser's help.
+  const asking = mode === "local" || (mode === "oidc" && (!workos.enabled || !!oidcUser)) || (mode === "header" && !!userId);
+  const query = useQuery({ queryKey: ["me", userId, oidcUser?.id, authGeneration], queryFn: () => api<Me>("/api/me"),
+                           enabled: asking, retry: false });
   const clearPrivate = () => client.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth-config" });
   const authenticated = (id: string) => { session.clear(); clearPrivate(); home(); setUserId(id); setAuthGeneration((n) => n+1); };
   const value: SessionValue = {
-    me: mode === "local" || mode === "oidc" || userId ? query.data ?? null : null,
-    loading: config.isLoading || ((mode === "local" || mode === "oidc" || !!userId) && query.isLoading), config: config.data,
+    me: asking ? query.data ?? null : null,
+    loading: config.isLoading || (mode === "oidc" && workos.enabled && workos.isLoading) || (asking && query.isLoading), config: config.data,
+    error: asking ? query.error : null,
     signIn: async (id) => {
       if (mode === "local") { await postJson(`/api/auth/demo/${id}`, {}); authenticated(id); }
       else { session.set(id); clearPrivate(); home(); setUserId(id); }
     },
     signOut: async () => {
+      if (mode === "oidc" && workos.user) {
+        clearPrivate();
+        // Ends the AuthKit session, then WorkOS returns the browser to the dashboard's Sign-out URI.
+        try { workos.signOut(); return; } catch { /* no AuthKit session left: fall through to a local sign-out */ }
+      }
       if (mode === "local") await postJson("/api/auth/logout", {});
       session.clear(); clearPrivate(); home(); setUserId(null); setAuthGeneration((n) => n+1);
     },

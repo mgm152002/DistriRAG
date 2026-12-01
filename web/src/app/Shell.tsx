@@ -249,7 +249,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const fullBleed = location.pathname === "/assistant";
   const closeOnPhone = () => { if (!wide()) setOpen(false); };
   const sections = SECTIONS.filter((a) => canUse(me, a));
-  const signOutLabel = config?.mode === "local" ? "Sign out" : "Switch person";
+  const signOutLabel = config?.mode === "local" || config?.mode === "oidc" ? "Sign out" : "Switch person";
 
   return (
     <div className="flex h-dvh overflow-hidden bg-rail">
