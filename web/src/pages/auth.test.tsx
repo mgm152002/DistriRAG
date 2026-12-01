@@ -48,3 +48,16 @@ test("staff can register and enter the authenticated app", async () => {
   await user.click(screen.getByRole("button", { name: "Create account" }));
   expect(await screen.findByRole("searchbox", { name: "Search approved documents" })).toBeInTheDocument();
 });
+
+test("WorkOS sign-in is offered beside email sign-in and demo accounts", async () => {
+  local();
+  server.use(http.get("/api/auth/config", () => HttpResponse.json({ mode: "local", registration_enabled: true,
+    oauth: [{ id: "workos", label: "WorkOS", start: "/api/auth/workos/start" }],
+    demo_accounts: [{ user_id: "alex", name: "Alex Morgan", role: "Knowledge administrator", groups: ["doc-admins"] }] })));
+  renderApp("/login?error=oauth_cancelled");
+  const link = await screen.findByRole("link", { name: "Sign in with WorkOS" });
+  expect(link).toHaveAttribute("href", "/api/auth/workos/start");
+  expect(screen.getByLabelText("Email address")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign in as Alex Morgan" })).toBeInTheDocument();
+  expect(screen.getByText("WorkOS sign-in was cancelled.")).toBeInTheDocument();
+});

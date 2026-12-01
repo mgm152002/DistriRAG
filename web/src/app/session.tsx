@@ -8,6 +8,7 @@ import type { Hospital, Me, Persona } from "../api/types";
 interface AuthConfig {
   mode: "local" | "header" | "oidc"; registration_enabled: boolean; demo_accounts: Persona[]; hospital?: Hospital;
   workos?: { client_id: string; redirect_uri: string | null; dev_mode?: boolean } | null;
+  oauth?: { id: string; label: string; start: string }[];
 }
 interface SessionValue {
   me: Me | null; loading: boolean; config?: AuthConfig;

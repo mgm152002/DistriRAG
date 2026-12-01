@@ -1,9 +1,20 @@
 import { useWorkos } from "../app/authkit";
-import { ArrowRight, Waypoints } from "lucide-react";
+import { ArrowRight, KeyRound, Waypoints } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useHospital, useSession } from "../app/session";
 import { ErrorState } from "../components/States";
+
+/** Why a WorkOS sign-in came back to /login (the server redirects with ?error=<code>). */
+const OAUTH_ERRORS: Record<string, string> = {
+  oauth_cancelled: "WorkOS sign-in was cancelled.",
+  oauth_state: "That sign-in link expired. Start again.",
+  account_exists: "An account with this email already exists. Sign in with its password instead.",
+  account_disabled: "This account is disabled. Contact your administrator.",
+  workos_rejected: "WorkOS did not accept this sign-in. Try again.",
+  workos_unavailable: "WorkOS did not respond. Try again.",
+  identity_provider_blocked: "WorkOS sign-in is blocked by this server's network policy.",
+};
 
 export default function LoginPage() {
   const { config, error: sessionError, login, register, signIn, signOut } = useSession();
@@ -17,6 +28,8 @@ export default function LoginPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const workos = useWorkos();
+  const oauthError = OAUTH_ERRORS[new URLSearchParams(location.search).get("error") ?? ""]
+    ?? (new URLSearchParams(location.search).get("error") ? "WorkOS sign-in did not complete. Try again." : null);
   const oidc = config?.mode === "oidc";
   // /login is the WorkOS Initiate login URI (invitations, password resets): start AuthKit sign-in without a click.
   const started = useRef(false);
@@ -62,6 +75,16 @@ export default function LoginPage() {
           <p className="mt-1 text-sm text-ink-soft">Answers from your hospital's approved documents.</p>
         </div>
         <div className="rounded-2xl border border-rule bg-card/80 p-6 shadow-xl shadow-black/5 backdrop-blur">
+          {oauthError && <div className="mb-4"><ErrorState error={new Error(oauthError)} /></div>}
+          {!registering && !!config?.oauth?.length && <div className="mb-5 space-y-2">
+            {config.oauth.map((provider) => <a key={provider.id} href={provider.start}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-rule bg-paper py-2.5 text-sm font-semibold transition-colors hover:border-scrub/40 hover:bg-scrub-wash">
+              <KeyRound aria-hidden size={15} className="text-scrub" />Sign in with {provider.label}
+            </a>)}
+            <div className="flex items-center gap-3 pt-2 text-xs text-ink-soft">
+              <span className="h-px flex-1 bg-rule" />or use your email<span className="h-px flex-1 bg-rule" />
+            </div>
+          </div>}
           <form onSubmit={submit} className="space-y-3.5">
             {registering && <label className="block text-sm font-medium">Full name
               <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} maxLength={100} /></label>}

@@ -2,14 +2,16 @@
 
 import asyncio
 import re
+import secrets
 import uuid
 
 import psycopg
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field, SecretStr
 
-from api.auth import personas
+from api import workos_oauth
+from api.auth import known_groups, personas
 from api.deps import AppState, get_state
 from api.errors import ApiError
 from api.local_auth import (
@@ -59,6 +61,9 @@ async def config(state: AppState = Depends(get_state)):
     return {
         "mode": state.settings.auth_mode,
         "workos": workos,
+        # Extra sign-in options shown beside the password form and demo accounts in local mode.
+        "oauth": [{"id": "workos", "label": "WorkOS", "start": "/api/auth/workos/start"}]
+        if workos_oauth.enabled(s) else [],
         "registration_enabled": state.settings.registration_enabled,
         "hospital": state.settings.hospital(),
         "demo_accounts": [
@@ -152,4 +157,45 @@ async def logout(request: Request, state: AppState = Depends(get_state)):
         )
     response = Response(status_code=204)
     response.delete_cookie(COOKIE, path="/", secure=state.settings.auth_cookie_secure, httponly=True, samesite="lax")
+    return response
+
+
+@router.get("/workos/start")
+async def workos_start(request: Request, state: AppState = Depends(get_state)):
+    if not workos_oauth.enabled(state.settings):
+        raise ApiError(404, "oauth_unavailable", "WorkOS sign-in is not enabled.")
+    nonce = workos_oauth.new_state()
+    response = RedirectResponse(workos_oauth.authorize_url(state.settings, request, nonce), status_code=302)
+    response.set_cookie(workos_oauth.STATE_COOKIE, nonce, max_age=600, httponly=True,
+                        secure=state.settings.auth_cookie_secure, samesite="lax", path="/api/auth/workos")
+    return response
+
+
+def oauth_failed(state: AppState, code: str) -> RedirectResponse:
+    response = RedirectResponse(f"/login?error={code}", status_code=303)
+    response.delete_cookie(workos_oauth.STATE_COOKIE, path="/api/auth/workos")
+    return response
+
+
+@router.get("/workos/callback")
+async def workos_callback(request: Request, code: str = "", state: str = "", error: str = "",
+                          app: AppState = Depends(get_state)):
+    if not workos_oauth.enabled(app.settings):
+        raise ApiError(404, "oauth_unavailable", "WorkOS sign-in is not enabled.")
+    expected = request.cookies.get(workos_oauth.STATE_COOKIE, "")
+    if error or not code:
+        return oauth_failed(app, "oauth_cancelled")
+    if not expected or not secrets.compare_digest(expected, state):
+        return oauth_failed(app, "oauth_state")
+    try:
+        data = await workos_oauth.exchange(app.settings, code, app.guard)
+        async with app.pool.connection() as conn, conn.transaction():
+            uid = await workos_oauth.link_account(conn, app.settings, data, known_groups())
+            token = await create_session(conn, app, uid, request.cookies.get(COOKIE, ""))
+            await audit.record(conn, uid, "auth.signin", uid, {"provider": "workos"})
+    except ApiError as failure:
+        return oauth_failed(app, failure.code)
+    response = RedirectResponse("/", status_code=303)
+    response.delete_cookie(workos_oauth.STATE_COOKIE, path="/api/auth/workos")
+    set_cookie(response, app, token)
     return response
