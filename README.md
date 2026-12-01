@@ -4,7 +4,7 @@
 
 **Team CTRL-ALT-DEL:** Manoj Ganjigatte Manjunatha · Prajval Sudhir · Vinayak Gupta
 
-**Live deployment:** http://35.184.233.38 (Google Cloud, continuously deployed from `main`)
+**Live deployment:** https://35.184.233.38.sslip.io (Google Cloud, HTTPS, sign-in through WorkOS AuthKit, continuously deployed from `main`)
 
 ---
 
@@ -142,7 +142,9 @@ DistriRAG applies the patterns that enterprise platforms depend on to a regulate
 
 ## Live demo
 
-Open **http://35.184.233.38** and choose a demo card. Every account is fictional.
+Open **https://35.184.233.38.sslip.io** and sign in through WorkOS AuthKit. Every signed-in user can search and ask
+questions; a WorkOS `admin` role also grants document admin, compliance and operator access (`WORKOS_ROLE_GROUPS`).
+Run the stack locally (`make up`) to use the fictional demo accounts below.
 
 | Account | Role | Try this |
 | --- | --- | --- |
@@ -231,7 +233,7 @@ behaviours a hospital evaluator cares about, against the live deployment, and sa
 cleans up everything it creates.
 
 ```bash
-make test-functional BASE_URL=http://35.184.233.38   # or any running, seeded stack
+make test-functional BASE_URL=http://localhost:8000   # any running, seeded stack with demo accounts
 ```
 
 **Latest run:** 12/12 passed in 18.8 s against the live GCP deployment (Chromium, 2026-11-26).

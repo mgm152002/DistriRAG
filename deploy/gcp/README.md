@@ -16,7 +16,7 @@ repository. No service-account key exists anywhere.
 
 ## One-time setup
 
-**Status:** done for `cmpe-272-515921`. The app is served at `http://35.184.233.38` (static IP `distrirag-ip`).
+**Status:** done for `cmpe-272-515921`. The app is served at `https://35.184.233.38.sslip.io` (static IP `distrirag-ip`, HTTPS through Caddy; `GCP_DOMAIN=35.184.233.38.sslip.io`).
 
 You need `gcloud` logged in as a project owner and `gh` logged in to GitHub:
 

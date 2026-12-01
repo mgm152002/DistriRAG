@@ -4,7 +4,7 @@ services:
   app:
     ports: !reset []
     expose: ["8000"]
-    env_file: [ { path: ../.env.cloud, required: true } ]
+    env_file: [ { path: .env.cloud, required: true } ]  # deploy/.env.cloud: paths resolve from deploy/
   caddy:
     image: caddy:2-alpine
     profiles: ["lite", "full"]
