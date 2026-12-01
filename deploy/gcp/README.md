@@ -22,10 +22,12 @@ You need `gcloud` logged in as a project owner and `gh` logged in to GitHub:
 
 ```sh
 gcloud auth login
-PROJECT=cmpe-272-515921 REPO=mgm152002/Hospital_DistriRAG_CMPE_272 bash deploy/gcp/setup.sh
+PROJECT=cmpe-272-515921 REPO=mgm152002/DistriRAG bash deploy/gcp/setup.sh
 ```
 
-The script is safe to rerun. It enables the APIs and creates the Artifact
+The script is safe to rerun. Rerunning it with a different `REPO` moves deployment to
+that repository (the WIF provider then accepts only it); copy the `APP_ENV` secret over too.
+Deployment moved from `Hospital_DistriRAG_CMPE_272` to `DistriRAG` on 2026-12-01. It enables the APIs and creates the Artifact
 Registry repo, two service accounts (`distrirag-deploy` for GitHub,
 `distrirag-vm` for the VM, which only reads images), the WIF pool and provider,
 a static IP, and firewall rules for 22/80/443. It then sets the GitHub secrets

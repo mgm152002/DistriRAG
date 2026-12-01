@@ -38,11 +38,16 @@ quiet g iam service-accounts add-iam-policy-binding "$VM_SA" \
 echo "== Workload Identity Federation (GitHub OIDC, $REPO only)"
 quiet g iam workload-identity-pools describe github --location=global ||
   g iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
-quiet g iam workload-identity-pools providers describe github --location=global --workload-identity-pool=github ||
+if quiet g iam workload-identity-pools providers describe github --location=global --workload-identity-pool=github; then
+  # Rerunning with another REPO moves deployment there: only that repository may sign in.
+  g iam workload-identity-pools providers update-oidc github --location=global --workload-identity-pool=github \
+    --attribute-condition="assertion.repository=='$REPO'"
+else
   g iam workload-identity-pools providers create-oidc github --location=global \
     --workload-identity-pool=github --issuer-uri=https://token.actions.githubusercontent.com \
     --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository \
     --attribute-condition="assertion.repository=='$REPO'"
+fi
 # A just-created pool or provider can take a minute to become readable.
 retry() { for _ in $(seq 1 12); do "$@" 2>/dev/null && return 0; sleep 10; done; "$@"; }
 POOL=$(retry g iam workload-identity-pools describe github --location=global --format='value(name)')

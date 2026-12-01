@@ -99,6 +99,7 @@ jobs:
         run: |
           remote="
             set -euo pipefail
+            sudo git -C /opt/distrirag -c safe.directory=/opt/distrirag remote set-url origin https://github.com/$GITHUB_REPOSITORY.git
             sudo git -C /opt/distrirag -c safe.directory=/opt/distrirag fetch --quiet origin $GITHUB_SHA
             sudo git -C /opt/distrirag -c safe.directory=/opt/distrirag checkout --quiet --force --detach $GITHUB_SHA
             sudo IMAGE_TAG=$IMAGE_TAG DOMAIN=$GCP_DOMAIN bash /opt/distrirag/deploy/gcp/rollout.sh
