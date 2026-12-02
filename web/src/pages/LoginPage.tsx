@@ -1,5 +1,5 @@
 import { useWorkos } from "../app/authkit";
-import { ArrowRight, KeyRound, Waypoints } from "lucide-react";
+import { ArrowRight, KeyRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useHospital, useSession } from "../app/session";
@@ -67,7 +67,7 @@ export default function LoginPage() {
     <main className="rail-wash flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-[26rem]">
         <div className="mb-7 flex flex-col items-center text-center">
-          <span aria-hidden className="btn-primary grid size-11 place-items-center rounded-xl"><Waypoints size={22} strokeWidth={2.2} /></span>
+          <img src="/logo.svg" alt="" aria-hidden className="size-11 rounded-xl shadow-sm" />
           <h1 className="mt-4 text-2xl font-semibold tracking-tight">
             {registering ? "Create your account" : <>Welcome to Distri<span className="text-scrub">RAG</span></>}
           </h1>

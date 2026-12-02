@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, BookOpenText, LibraryBig, LogOut, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff,
-         Hospital, PencilLine, ScanSearch, Search, Settings2, ShieldCheck, SquarePen, Sun, Trash2, Waypoints, X,
+         Hospital, PencilLine, ScanSearch, Search, Settings2, ShieldCheck, SquarePen, Sun, Trash2, X,
          type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -265,9 +265,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <PanelLeftClose aria-hidden size={18} />
           </button>
           <Link to="/" className="flex flex-1 items-center justify-center gap-2 pr-10">
-            <span aria-hidden className="btn-primary grid size-6 place-items-center rounded-md">
-              <Waypoints size={14} strokeWidth={2.4} />
-            </span>
+            <img src="/logo.svg" alt="" aria-hidden className="size-6 rounded-md" />
             <span className="text-[1.05rem] font-bold tracking-tight text-ink">Distri<span className="text-scrub">RAG</span></span>
           </Link>
         </div>
