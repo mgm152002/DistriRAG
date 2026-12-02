@@ -55,6 +55,20 @@ def test_role_slugs_that_name_groups_grant_them_and_unknown_roles_grant_nothing_
     assert member.groups == {"all-staff"}
 
 
+@pytest.mark.parametrize(("role", "groups"), [
+    ("attending-physician", {"clinical", "physicians"}),
+    ("org-registered-nurse", {"clinical", "nursing"}),
+    ("org-clinical-pharmacist", {"clinical", "pharmacy"}),
+    ("org-knowledge-admin", {"doc-admins"}),
+    ("org-compliance-officer", {"compliance"}),
+    ("org-platform-operator", {"operators"}),
+    ("org-admin", {"doc-admins", "compliance", "operators"}),
+    ("member", set()),
+])
+def test_default_roles_mirror_the_demo_personas_with_or_without_the_org_prefix(role, groups):
+    assert workos_auth.workos_user(token(role=role), settings(), KNOWN).groups == {"all-staff"} | groups
+
+
 def test_role_mapping_is_configurable():
     s = settings(workos_role_groups={"nurse": ["clinical", "nursing"]})
     assert workos_auth.workos_user(token(role="nurse"), s, KNOWN).groups == {"all-staff", "clinical", "nursing"}

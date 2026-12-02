@@ -61,16 +61,16 @@ async def exchange(settings, code: str, guard=None, transport: httpx.AsyncBaseTr
     return data
 
 
-def token_claims(settings, access_token: str | None) -> dict:
-    """Role claims from the access token WorkOS just issued; verified, and empty if absent or unreadable."""
+def token_claims(settings, access_token: str | None) -> dict | None:
+    """Role claims from the access token WorkOS just issued, verified. None when they cannot be read."""
     if not access_token:
-        return {}
+        return None
     url = f"{settings.workos_api_url.rstrip('/')}/sso/jwks/{settings.workos_client_id}"
     try:
         key = jwks_client(url).get_signing_key_from_jwt(access_token).key
         return jwt.decode(access_token, key, algorithms=["RS256"], options={"verify_aud": False})
     except Exception:
-        return {}
+        return None
 
 
 async def link_account(conn, settings, data: dict, known: set[str]) -> str:
@@ -78,7 +78,9 @@ async def link_account(conn, settings, data: dict, known: set[str]) -> str:
     user = data["user"]
     email = str(user["email"]).strip().lower()
     name = " ".join(p for p in (user.get("first_name"), user.get("last_name")) if p) or email
-    mapped = sorted(groups_for(token_claims(settings, data.get("access_token")), settings.workos_role_groups, known))
+    claims = token_claims(settings, data.get("access_token"))
+    # None: the role could not be read this time, so existing groups are kept rather than reset.
+    mapped = sorted(groups_for(claims, settings.workos_role_groups, known)) if claims is not None else None
     row = await (await conn.execute("SELECT user_id, disabled_at FROM user_accounts WHERE workos_user_id=%s",
                                     (user["id"],))).fetchone()
     if row is None:
@@ -95,11 +97,12 @@ async def link_account(conn, settings, data: dict, known: set[str]) -> str:
             uid = str(uuid.uuid4())
             await conn.execute(
                 "INSERT INTO user_accounts(user_id,email,display_name,groups,password_hash,workos_user_id) "
-                "VALUES (%s,%s,%s,%s,%s,%s)", (uid, email, name, mapped, NO_PASSWORD, user["id"]))
+                "VALUES (%s,%s,%s,%s,%s,%s)", (uid, email, name, mapped or ["all-staff"], NO_PASSWORD, user["id"]))
             return uid
     if row[1] is not None:
         raise ApiError(403, "account_disabled", "This account is disabled. Contact your administrator.")
-    # WorkOS roles add groups; groups granted in DistriRAG are kept.
-    await conn.execute("UPDATE user_accounts SET groups=ARRAY(SELECT DISTINCT unnest(groups || %s::text[])) "
-                       "WHERE user_id=%s", (mapped, row[0]))
+    # The WorkOS role decides a linked account's groups, so a role changed or removed in WorkOS applies here at the
+    # next sign-in (a demotion included).
+    if mapped is not None:
+        await conn.execute("UPDATE user_accounts SET groups=%s WHERE user_id=%s", (mapped, row[0]))
     return row[0]

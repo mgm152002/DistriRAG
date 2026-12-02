@@ -108,3 +108,24 @@ async def test_each_account_sees_only_its_own_chats(oauth, pool):
     await api.post("/api/auth/logout")
     assert (await api.post("/api/auth/demo/alex")).status_code == 200
     assert (await api.get("/api/conversations")).json() == []
+
+
+async def test_the_workos_role_sets_groups_at_each_sign_in_including_demotion(oauth, monkeypatch):
+    api, state, _ = oauth
+    claims = {"current": {"role": "org-admin"}}
+    monkeypatch.setattr(workos_oauth, "token_claims", lambda settings, token: claims["current"])
+
+    async def sign_in():
+        await api.post("/api/auth/logout")
+        await api.get(f"/api/auth/workos/callback?code=abc&state={await start(api)}")
+        return (await api.get("/api/me")).json()["groups"]
+
+    assert await sign_in() == ["all-staff", "compliance", "doc-admins", "operators"]
+    claims["current"] = {"role": "org-registered-nurse"}
+    assert await sign_in() == ["all-staff", "clinical", "nursing"]
+    claims["current"] = {"role": "member"}
+    assert await sign_in() == ["all-staff"]
+    claims["current"] = {"role": "attending-physician"}
+    assert await sign_in() == ["all-staff", "clinical", "physicians"]
+    claims["current"] = None  # role unreadable this time: keep what the account had
+    assert await sign_in() == ["all-staff", "clinical", "physicians"]

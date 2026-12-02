@@ -35,6 +35,7 @@ def groups_for(claims: dict, role_groups: dict[str, list[str]], known: set[str])
     for role in roles:
         if not isinstance(role, str):
             continue
+        role = role.removeprefix("org-")  # WorkOS's prefix for organization-scoped roles
         groups.update(role_groups.get(role, []))
         if role in known:
             groups.add(role)

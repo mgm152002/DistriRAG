@@ -99,8 +99,17 @@ class Settings(BaseSettings):
     # AuthKit dev mode keeps the refresh token in the browser instead of a third-party cookie on api.workos.com.
     # Needed for a staging environment without a custom WorkOS auth domain; turn off once one is configured.
     workos_dev_mode: bool = True
-    # WorkOS role slug -> DistriRAG groups. A slug that names a known group also grants that group.
-    workos_role_groups: dict[str, list[str]] = {"admin": ["doc-admins", "compliance", "operators"]}
+    # WorkOS role slug -> DistriRAG groups, mirroring the demo personas. A slug that names a known group also grants
+    # that group. WorkOS prefixes organization-scoped roles with "org-"; the prefix is ignored ("org-admin" = "admin").
+    workos_role_groups: dict[str, list[str]] = {
+        "attending-physician": ["clinical", "physicians"],
+        "registered-nurse": ["clinical", "nursing"],
+        "clinical-pharmacist": ["clinical", "pharmacy"],
+        "knowledge-admin": ["doc-admins"],
+        "compliance-officer": ["compliance"],
+        "platform-operator": ["operators"],
+        "admin": ["doc-admins", "compliance", "operators"],
+    }
 
     max_upload_bytes: int = 10 * 1024 * 1024
     chunk_size: int = 800
