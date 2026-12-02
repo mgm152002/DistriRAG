@@ -121,10 +121,14 @@ async def test_the_workos_role_sets_groups_at_each_sign_in_including_demotion(oa
         return (await api.get("/api/me")).json()["groups"]
 
     assert await sign_in() == ["all-staff", "compliance", "doc-admins", "operators"]
+    me = (await api.get("/api/me")).json()
+    assert me["role"] == "Administrator" and me["is_workos"] is True
     claims["current"] = {"role": "org-registered-nurse"}
     assert await sign_in() == ["all-staff", "clinical", "nursing"]
+    assert (await api.get("/api/me")).json()["role"] == "Registered nurse"
     claims["current"] = {"role": "member"}
     assert await sign_in() == ["all-staff"]
+    assert (await api.get("/api/me")).json()["role"] == "Staff member"
     claims["current"] = {"role": "attending-physician"}
     assert await sign_in() == ["all-staff", "clinical", "physicians"]
     claims["current"] = None  # role unreadable this time: keep what the account had

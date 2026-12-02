@@ -11,7 +11,7 @@ export interface Hospital { name: string; code: string; campus: string }
 
 export interface Me {
   user_id: string; name: string; role: string; groups: string[]; roles: string[]; samples: string[];
-  profile: string; llm_provider: string; llm_external: boolean; llm_model?: string; email?: string; is_demo?: boolean;
+  profile: string; llm_provider: string; llm_external: boolean; llm_model?: string; email?: string; is_demo?: boolean; is_workos?: boolean;
   department?: string | null; hospital?: Hospital; member_since?: string;
 }
 

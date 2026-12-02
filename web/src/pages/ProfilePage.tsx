@@ -45,7 +45,7 @@ export default function ProfilePage() {
   const areas = (Object.keys(AREAS) as Area[]).filter((a) => canUse(me, a));
   const since = me.member_since
     ? new Date(me.member_since).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : null;
-  const account = config?.mode === "local" ? (me.is_demo ? "Demo account" : "Local account")
+  const account = config?.mode === "local" ? (me.is_demo ? "Demo account" : me.is_workos ? "WorkOS account" : "Local account")
     : config?.mode === "oidc" ? "Organization single sign-on" : "Demo persona";
 
   return (

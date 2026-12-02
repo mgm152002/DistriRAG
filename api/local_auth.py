@@ -113,9 +113,9 @@ async def failed_attempt(conn, identifiers: tuple[str, str]) -> None:
 async def account_profile(state, user: User) -> dict:
     async with state.pool.connection() as conn:
         row = await (
-            await conn.execute("SELECT email,role_name,is_demo,created_at FROM user_accounts WHERE user_id=%s",
-                               (user.user_id,))
+            await conn.execute("SELECT email,role_name,is_demo,created_at,workos_user_id IS NOT NULL "
+                               "FROM user_accounts WHERE user_id=%s", (user.user_id,))
         ).fetchone()
     if not row:
         return {}
-    return {"email": row[0], "role": row[1], "is_demo": row[2], "member_since": row[3].isoformat()}
+    return {"email": row[0], "role": row[1], "is_demo": row[2], "member_since": row[3].isoformat(), "is_workos": row[4]}
