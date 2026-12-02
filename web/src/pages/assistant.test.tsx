@@ -477,3 +477,21 @@ test("a provider without a key is offered disabled with a hint", async () => {
   expect(tab).toHaveAttribute("title", "Add an API key in Settings");
 });
 
+
+test("an answer quoted because the AI failed does not claim the model wrote it", async () => {
+  const receipt = { ...final().receipt, model: "gemini-3-flash-preview", latency_ms: 340 };
+  respond([["classification", { label: "policy_lookup" }], ["sources", { passages: [passage] }],
+           ["final", final({ fallback: "provider_unavailable", note: "The AI service is unavailable, so this is the source's own wording.",
+                             receipt: { ...receipt, mode: "extractive", fallback: "provider_unavailable" } })]]);
+  await ask("What are the visiting hours?");
+  expect(await screen.findByText("AI unavailable · quoted from source · 0.3s")).toBeInTheDocument();
+  expect(screen.queryByText(/gemini-3-flash-preview/)).not.toBeInTheDocument();
+});
+
+test("a generated answer names the model", async () => {
+  const receipt = { ...final().receipt, model: "gemini-3-flash-preview", latency_ms: 2100 };
+  respond([["classification", { label: "policy_lookup" }], ["sources", { passages: [passage] }],
+           ["final", final({ receipt })]]);
+  await ask("What are the visiting hours?");
+  expect(await screen.findByText("gemini-3-flash-preview · 2.1s")).toBeInTheDocument();
+});

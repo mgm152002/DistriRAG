@@ -151,8 +151,12 @@ function Answer({ turn, index, onRetry, busy }: { turn: Turn; index: number; onR
           <SlidersHorizontal aria-hidden size={15} />
         </IconButton>
         {final.receipt.model && (
-          <span className="ml-2 truncate text-xs">
-            {final.receipt.model}{final.receipt.latency_ms ? ` · ${(final.receipt.latency_ms / 1000).toFixed(1)}s` : ""}
+          // A quoted fallback never reached the model: say so instead of naming it.
+          <span className={`ml-2 truncate text-xs ${final.receipt.fallback === "provider_unavailable" ? "text-waiting" : ""}`}
+            title={final.receipt.mode === "extractive" ? final.note || undefined : undefined}>
+            {final.receipt.mode !== "extractive" ? final.receipt.model
+              : final.receipt.fallback === "provider_unavailable" ? "AI unavailable · quoted from source" : "Quoted from source"}
+            {final.receipt.latency_ms ? ` · ${(final.receipt.latency_ms / 1000).toFixed(1)}s` : ""}
           </span>
         )}
       </div>
